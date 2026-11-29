@@ -54,6 +54,7 @@
                             <th>Usuario</th>
                             <th>Ejemplar</th>
                             <th>Bibliotecario</th>
+                            <th>Acciones</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -66,6 +67,13 @@
                             <td th:text="${pre.usuario.nombre + ' ' + pre.usuario.apellidos}"></td>
                             <td th:text="${pre.ejemplar.codigoBarras}"></td>
                             <td th:text="${pre.bibliotecario.nombre}"></td>
+                            <td>
+                                <form th:if="${pre.estado == 'ACTIVO'}"
+                                      th:action="@{/prestamos/devolver/{id}(id=${pre.idPrestamo})}"
+                                      method="post">
+                                    <button type="submit">Devolver</button>
+                                </form>
+                            </td>
                         </tr>
                     </tbody>
                 </table>
