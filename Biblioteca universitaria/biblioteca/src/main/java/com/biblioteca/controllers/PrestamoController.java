@@ -11,6 +11,7 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
+import com.biblioteca.models.Ejemplar;
 import java.util.List;
 
 @Controller
@@ -37,11 +38,31 @@ public class PrestamoController {
         model.addAttribute("bibliotecarios", bibliotecarioRepository.findAll());
         model.addAttribute("nuevoPrestamo", new Prestamo());
         return "prestamos";
-    }
-
+    }   
     @PostMapping("/prestamos/guardar")
     public String guardarPrestamo(@ModelAttribute Prestamo prestamo) {
-        prestamoRepository.save(prestamo);
-        return "redirect:/prestamos";
+
+    // 1. Traer el ejemplar real desde la BD
+    Ejemplar ejemplar = ejemplarRepository
+            .findById(prestamo.getEjemplar().getIdEjemplar())
+            .orElseThrow();
+
+    // 2. Validar que esté disponible
+    if (!ejemplar.estaDisponible()) {
+        return "redirect:/prestamos?error";
     }
+
+    // 3. Poner el ejemplar real dentro del préstamo
+    prestamo.setEjemplar(ejemplar);
+
+    // 4. Activar el préstamo (ACTIVO + ejemplar PRESTADO)
+    prestamo.registrarPrestamo();
+
+    // 5. Guardar ambos
+    ejemplarRepository.save(ejemplar);
+    prestamoRepository.save(prestamo);
+
+    return "redirect:/prestamos";
 }
+}
+
