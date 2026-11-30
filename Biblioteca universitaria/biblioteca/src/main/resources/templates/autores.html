@@ -32,6 +32,7 @@
                         <tr th:each="aut : ${autores}">
                             <td th:text="${aut.idAutor}"></td>
                             <td th:text="${aut.nombre}"></td>
+                        <a th:href="@{/logout}">Cerrar sesión</a>    
                         </tr>
                     </tbody>
                 </table>

@@ -69,6 +69,7 @@
                                 <span th:each="aut, estado : ${lib.autores}" th:text="${aut.nombre + (estado.last ? '' : ', ')}"></span>
                             </td>
                         </tr>
+                        <a th:href="@{/logout}">Cerrar sesión</a>
                     </tbody>
                 </table>
             </div>
