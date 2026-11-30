@@ -44,6 +44,12 @@ La configuración se encuentra en `src/main/resources/application.properties`:
 
 No uses credenciales reales en archivos versionados. Para producción, desactiva `spring.jpa.show-sql` y gestiona las credenciales con el entorno donde se despliegue la aplicación.
 
+## Seguridad
+
+- Las contraseñas de las cuentas de bibliotecario se almacenan usando BCrypt, como hashes; no se guardan en texto legible. Al iniciar sesión, la aplicación verifica la contraseña ingresada contra el hash almacenado.
+- El sistema tiene un único rol: `ADMIN`. Las cuentas autorizadas con este rol pueden acceder a las funciones de administración.
+- La contraseña de conexión a MySQL se obtiene de la variable de entorno `DB_PASSWORD`.
+
 ## Estructura principal
 
 ```text
@@ -84,7 +90,7 @@ Los controladores atienden las solicitudes y delegan las operaciones en servicio
 | POST | `/prestamos/guardar` | Registra un préstamo |
 | POST | `/prestamos/devolver/{id}` | Registra la devolución del préstamo indicado |
 
-Todas las rutas, excepto inicio de sesión, archivos CSS y página de error, requieren una sesión. La administración de bibliotecarios requiere además el rol `ADMIN`.
+Todas las rutas, excepto inicio de sesión, archivos CSS y página de error, requieren una sesión. El único rol del sistema es `ADMIN`.
 
 ## Modelo de datos
 
@@ -94,8 +100,6 @@ Hibernate crea o actualiza las tablas a partir de las entidades JPA. Las relacio
 - `ejemplar` referencia a `libro`.
 - `prestamo` referencia a `usuario`, `ejemplar` y `bibliotecario`.
 - `bibliotecario` contiene nombre de usuario, contraseña codificada y rol.
-
-Las tablas usan actualmente nombres singulares y las entidades no tienen campos comunes de auditoría (`creado_el`, `actualizado_el`). Antes de renombrar tablas o añadir restricciones en una base con datos, prepara y respalda una migración para conservar la información existente.
 
 ## Pruebas y compilación
 
