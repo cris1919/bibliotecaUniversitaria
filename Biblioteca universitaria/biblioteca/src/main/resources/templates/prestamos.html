@@ -9,16 +9,19 @@
     <div class="page-shell">
         <div class="panel">
             <h1>Gestión de préstamos</h1>
+            <p><a th:href="@{/logout}">Cerrar sesión</a></p>
+
             <p th:if="${error}" th:text="${error}" style="color: red;"></p>
             <p th:if="${mensaje}" th:text="${mensaje}" style="color: green;"></p>
+
             <form th:action="@{/prestamos/guardar}" th:object="${nuevoPrestamo}" method="post">
                 <div>
                     <label>Fecha de préstamo:</label>
                     <input type="date" th:field="*{fechaPrestamo}" required>
                 </div>
                 <div>
-                    <label>Fecha de devolución:</label>
-                    <input type="date" th:field="*{fechaDevolucion}" required>
+                    <label>Fecha de vencimiento:</label>
+                    <input type="date" th:field="*{fechaVencimiento}" required>
                 </div>
                 <div>
                     <label>Usuario:</label>
@@ -49,6 +52,7 @@
                         <tr>
                             <th>Id</th>
                             <th>Fecha de préstamo</th>
+                            <th>Fecha de vencimiento</th>
                             <th>Fecha de devolución</th>
                             <th>Estado</th>
                             <th>Usuario</th>
@@ -61,6 +65,7 @@
                         <tr th:each="pre : ${prestamos}">
                             <td th:text="${pre.idPrestamo}"></td>
                             <td th:text="${pre.fechaPrestamo}"></td>
+                            <td th:text="${pre.fechaVencimiento}"></td>
                             <td th:text="${pre.fechaDevolucion}"></td>
                             <td th:text="${pre.estado}"></td>
                             <td th:text="${pre.usuario.nombre + ' ' + pre.usuario.apellidos}"></td>
@@ -74,7 +79,6 @@
                                 </form>
                             </td>
                         </tr>
-                        <a th:href="@{/logout}">Cerrar sesión</a>
                     </tbody>
                 </table>
             </div>
