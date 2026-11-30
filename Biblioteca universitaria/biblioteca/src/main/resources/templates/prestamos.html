@@ -9,7 +9,8 @@
     <div class="page-shell">
         <div class="panel">
             <h1>Gestión de préstamos</h1>
-
+            <p th:if="${error}" th:text="${error}" style="color: red;"></p>
+            <p th:if="${mensaje}" th:text="${mensaje}" style="color: green;"></p>
             <form th:action="@{/prestamos/guardar}" th:object="${nuevoPrestamo}" method="post">
                 <div>
                     <label>Fecha de préstamo:</label>

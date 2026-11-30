@@ -1,7 +1,9 @@
 package com.biblioteca.controllers;
 
+import com.biblioteca.models.Bibliotecario;
 import com.biblioteca.models.Ejemplar;
 import com.biblioteca.models.Prestamo;
+import com.biblioteca.models.Usuario;
 import com.biblioteca.repository.BibliotecarioRepository;
 import com.biblioteca.repository.EjemplarRepository;
 import com.biblioteca.repository.PrestamoRepository;
@@ -13,6 +15,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import java.util.List;
 
 @Controller
@@ -42,40 +45,87 @@ public class PrestamoController {
     }
 
     @PostMapping("/prestamos/guardar")
-    public String guardarPrestamo(@ModelAttribute Prestamo prestamo) {
+    public String guardarPrestamo(@ModelAttribute Prestamo prestamo,
+                                  RedirectAttributes redirectAttributes) {
 
-        // 1. Traer el ejemplar real desde la BD
-        Ejemplar ejemplar = ejemplarRepository
-                .findById(prestamo.getEjemplar().getIdEjemplar())
-                .orElseThrow();
-
-        // 2. Validar que esté disponible
-        if (!ejemplar.estaDisponible()) {
-            return "redirect:/prestamos?error";
+        // 1. Validar que vengan los datos obligatorios
+        if (prestamo.getUsuario() == null || prestamo.getUsuario().getIdUsuario() == null) {
+            redirectAttributes.addFlashAttribute("error", "Debes seleccionar un usuario.");
+            return "redirect:/prestamos";
+        }
+        if (prestamo.getEjemplar() == null || prestamo.getEjemplar().getIdEjemplar() == null) {
+            redirectAttributes.addFlashAttribute("error", "Debes seleccionar un ejemplar.");
+            return "redirect:/prestamos";
+        }
+        if (prestamo.getBibliotecario() == null || prestamo.getBibliotecario().getIdBibliotecario() == null) {
+            redirectAttributes.addFlashAttribute("error", "Debes seleccionar un bibliotecario.");
+            return "redirect:/prestamos";
+        }
+        if (prestamo.getFechaPrestamo() == null || prestamo.getFechaVencimiento() == null) {
+            redirectAttributes.addFlashAttribute("error", "Las fechas de préstamo y vencimiento son obligatorias.");
+            return "redirect:/prestamos";
         }
 
-        // 3. Poner el ejemplar real dentro del préstamo
-        prestamo.setEjemplar(ejemplar);
+        // 2. Validar consistencia de fechas
+        if (prestamo.getFechaVencimiento().isBefore(prestamo.getFechaPrestamo())) {
+            redirectAttributes.addFlashAttribute("error", "La fecha de vencimiento no puede ser anterior a la fecha de préstamo.");
+            return "redirect:/prestamos";
+        }
 
-        // 4. Activar el préstamo (ACTIVO + ejemplar PRESTADO)
+        // 3. Comprobar que usuario, ejemplar y bibliotecario existan en la BD
+        Usuario usuario = usuarioRepository
+                .findById(prestamo.getUsuario().getIdUsuario())
+                .orElse(null);
+        Ejemplar ejemplar = ejemplarRepository
+                .findById(prestamo.getEjemplar().getIdEjemplar())
+                .orElse(null);
+        Bibliotecario bibliotecario = bibliotecarioRepository
+                .findById(prestamo.getBibliotecario().getIdBibliotecario())
+                .orElse(null);
+
+        if (usuario == null || ejemplar == null || bibliotecario == null) {
+            redirectAttributes.addFlashAttribute("error", "El usuario, ejemplar o bibliotecario seleccionado no existe.");
+            return "redirect:/prestamos";
+        }
+
+        // 4. Validar que el ejemplar esté disponible
+        if (!ejemplar.estaDisponible()) {
+            redirectAttributes.addFlashAttribute("error", "Ese ejemplar ya está prestado.");
+            return "redirect:/prestamos";
+        }
+
+        // 5. Poner los objetos reales dentro del préstamo
+        prestamo.setUsuario(usuario);
+        prestamo.setEjemplar(ejemplar);
+        prestamo.setBibliotecario(bibliotecario);
+
+        // 6. Activar el préstamo (ACTIVO + ejemplar PRESTADO)
         prestamo.registrarPrestamo();
 
-        // 5. Guardar ambos
+        // 7. Guardar ambos
         ejemplarRepository.save(ejemplar);
         prestamoRepository.save(prestamo);
 
+        redirectAttributes.addFlashAttribute("mensaje", "Préstamo registrado correctamente.");
         return "redirect:/prestamos";
     }
 
     @PostMapping("/prestamos/devolver/{id}")
-    public String devolverPrestamo(@PathVariable Integer id) {
+    public String devolverPrestamo(@PathVariable Integer id,
+                                   RedirectAttributes redirectAttributes) {
 
         // 1. Buscar el préstamo
-        Prestamo prestamo = prestamoRepository.findById(id).orElseThrow();
+        Prestamo prestamo = prestamoRepository.findById(id).orElse(null);
+
+        if (prestamo == null) {
+            redirectAttributes.addFlashAttribute("error", "El préstamo no existe.");
+            return "redirect:/prestamos";
+        }
 
         // 2. Solo se devuelve si sigue activo
         if (!"ACTIVO".equals(prestamo.getEstado())) {
-            return "redirect:/prestamos?error";
+            redirectAttributes.addFlashAttribute("error", "Este préstamo ya fue devuelto.");
+            return "redirect:/prestamos";
         }
 
         // 3. Fecha de devolución + estado DEVUELTO/VENCIDO + ejemplar DISPONIBLE
@@ -85,6 +135,7 @@ public class PrestamoController {
         ejemplarRepository.save(prestamo.getEjemplar());
         prestamoRepository.save(prestamo);
 
+        redirectAttributes.addFlashAttribute("mensaje", "Devolución registrada correctamente.");
         return "redirect:/prestamos";
     }
 }
