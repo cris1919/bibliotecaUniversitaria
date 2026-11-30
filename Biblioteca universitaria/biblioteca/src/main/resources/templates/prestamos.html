@@ -18,7 +18,7 @@
                 </div>
                 <div>
                     <label>Fecha de devolución:</label>
-                    <input type="date" th:field="*{fechaVencimiento}" required>
+                    <input type="date" th:field="*{fechaDevolucion}" required>
                 </div>
                 <div>
                     <label>Usuario:</label>
@@ -61,7 +61,6 @@
                         <tr th:each="pre : ${prestamos}">
                             <td th:text="${pre.idPrestamo}"></td>
                             <td th:text="${pre.fechaPrestamo}"></td>
-                            <td th:text="${pre.fechaVencimiento}"></td>
                             <td th:text="${pre.fechaDevolucion}"></td>
                             <td th:text="${pre.estado}"></td>
                             <td th:text="${pre.usuario.nombre + ' ' + pre.usuario.apellidos}"></td>
